@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trivia Quiz - Premium Edition</title>
+<style>
+    /* =========================================
+       Globale Styles & Wer wird Millionär Theme
+       ========================================= */
+    :root {
+        --bg-color: #040926;
+        --gold: #d4af37;
+        --gold-hover: #f3d45c;
+        --btn-bg: linear-gradient(180deg, #091244 0%, #03061a 100%);
+        --text-light: #ffffff;
+        --correct: #28a745;
+        --wrong: #dc3545;
+        --selected: #ff8c00;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    body {
+        margin: 0;
+        background: radial-gradient(circle at center, #0a144f 0%, #020412 100%);
+        color: var(--text-light);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+    }
+
+    h1, h2 { text-align: center; color: var(--gold); text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+    
+    main { width: 100%; max-width: 900px; position: relative; display: flex; flex-direction: column; min-height: 90vh; }
+    
+    .hidden { display: none !important; }
+
+    /* =========================================
+       Toggle Button (Animation AN/AUS)
+       ========================================= */
+    .top-bar {
+        display: flex;
+        justify-content: flex-end;
+        width: 100%;
+        margin-bottom: 10px;
+    }
+
+    .toggle-btn {
+        background: transparent;
+        border: 2px solid var(--gold);
+        color: var(--gold);
+        padding: 8px 15px;
+        border-radius: 20px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        font-weight: bold;
+        transition: all 0.3s;
+    }
+
+    .toggle-btn:hover {
+        background: var(--gold);
+        color: black;
+    }
+
+    /* =========================================
+       Karten Layout (Kategorien & Schwierigkeit)
+       ========================================= */
+    .card-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+    }
+
+    .card {
+        position: relative;
+        height: 140px;
+        border-radius: 15px;
+        overflow: hidden;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+        background-size: cover;
+        background-position: center;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    }
+
+    .card:hover {
+        transform: scale(1.05);
+        border-color: var(--gold);
+        box-shadow: 0 0 20px rgba(212, 175, 55, 0.4);
+    }
+
+    .card-overlay {
+        position: absolute;
+        bottom: 0; left: 0; right: 0; top: 0;
+        background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.2) 100%);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 15px;
+    }
+
+    .card-title {
+        color: white;
+        font-size: 1.2rem;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        text-align: center;
+        text-shadow: 1px 1px 3px black;
+    }
+
+    /* =========================================
+       Quiz Bereich (Wer wird Millionär Style)
+       ========================================= */
+    .quiz-header {
+        display: flex;
+        justify-content: space-between;
+        color: var(--gold);
+        font-weight: bold;
+        margin-bottom: 20px;
+        font-size: 1.1rem;
+    }
+
+    .question-box {
+        background: var(--btn-bg);
+        border: 3px solid var(--gold);
+        border-radius: 40px;
+        padding: 30px;
+        font-size: 1.5rem;
+        text-align: center;
+        margin-bottom: 30px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.8), inset 0 0 15px rgba(212, 175, 55, 0.2);
+    }
+
+    .answers-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    @media (max-width: 600px) {
+        .answers-grid { grid-template-columns: 1fr; }
+    }
+
+    .answer-btn {
+        background: var(--btn-bg);
+        border: 3px solid var(--gold);
+        border-radius: 40px;
+        color: white;
+        padding: 15px 25px;
+        font-size: 1.2rem;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        transition: background 0.3s, color 0.3s;
+        text-align: left;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+
+    .answer-btn:hover:not(:disabled) {
+        background: var(--gold);
+        color: black;
+    }
+    
+    .answer-btn:hover:not(:disabled) .letter {
+        color: black;
+    }
+
+    .letter {
+        color: var(--gold);
+        font-weight: bold;
+        margin-right: 15px;
+        font-size: 1.3rem;
+    }
+
+    /* Zustände für Antworten */
+    .answer-btn.selected {
+        background: var(--selected) !important;
+        border-color: #fff !important;
+        color: white !important;
+    }
+    .answer-btn.selected .letter { color: white !important; }
+
+    .answer-btn.correct {
+        background: var(--correct) !important;
+        border-color: #4fff75 !important;
+        color: white !important;
+    }
+    .answer-btn.correct .letter { color: white !important; }
+
+    .answer-btn.wrong {
+        background: var(--wrong) !important;
+        border-color: #ff7c8a !important;
+        color: white !important;
+    }
+    .answer-btn.wrong .letter { color: white !important; }
+
+    /* =========================================
+       Ergebnis & Buttons
+       ========================================= */
+    .info-text { text-align: center; font-size: 1.2rem; margin: 40px 0; }
+    
+    .action-btn {
+        display: block;
+        margin: 30px auto;
+        background: var(--gold);
+        color: black;
+        border: none;
+        padding: 15px 40px;
+        font-size: 1.2rem;
+        font-weight: bold;
+        border-radius: 30px;
+        cursor: pointer;
+        text-transform: uppercase;
+        transition: transform 0.2s, background 0.2s;
+    }
+    .action-btn:hover { background: var(--gold-hover); transform: scale(1.05); }
+
+    .quit-btn {
+        background: #8b0000;
+        color: white;
+        border: 2px solid #ff4d4d;
+        padding: 10px 25px;
+        font-size: 1rem;
+        margin-top: 40px;
+    }
+    .quit-btn:hover {
+        background: #ff4d4d;
+        border-color: white;
+    }
+
+    /* =========================================
+       Footer: Zurück zur Startseite
+       ========================================= */
+    .footer-bar {
+        margin-top: auto;
+        padding-top: 50px;
+        text-align: center;
+        width: 100%;
+    }
+
+    .home-btn {
+        display: inline-block;
+        background: transparent;
+        border: 2px solid #555;
+        color: #aaa;
+        padding: 10px 25px;
+        border-radius: 20px;
+        font-size: 1rem;
+        cursor: pointer;
+        font-weight: bold;
+        transition: all 0.3s;
+    }
+
+    .home-btn:hover {
+        border-color: var(--gold);
+        color: var(--gold);
+        background: rgba(212, 175, 55, 0.1);
+    }
+</style>
+</head>
+<body>
+<main>
+
+    <!-- Toggle-Button oben rechts -->
+    <div class="top-bar">
+        <button id="animation-toggle" class="toggle-btn">Spannung: AN ⏱️</button>
+    </div>
+
+    <!-- Bildschirm 1: Kategorien -->
+    <section id="screen-categories">
+        <h1>Wähle dein Fachgebiet</h1>
+        <div class="card-grid" id="category-grid"></div>
+    </section>
+
+    <!-- Bildschirm 2: Schwierigkeit -->
+    <section id="screen-difficulty" class="hidden">
+        <h1>Wähle die Schwierigkeit</h1>
+        <div class="card-grid" id="difficulty-grid"></div>
+        <button class="action-btn" onclick="zurueckZuKategorien()" style="background: #333; color: white; margin-top: 40px;">Zurück</button>
+    </section>
+
+    <!-- Bildschirm 3: Laden -->
+    <section id="screen-loading" class="hidden">
+        <h1 style="margin-top: 100px;">Fragen werden geladen...</h1>
+        <p class="info-text">Mach dich bereit!</p>
+    </section>
+
+    <!-- Bildschirm 4: Quiz -->
+    <section id="screen-quiz" class="hidden">
+        <div class="quiz-header">
+            <span id="quiz-progress">Frage 1 / 15</span>
+            <span id="quiz-score">Punkte: 0</span>
+        </div>
+        <div class="question-box" id="question-text">Hier steht gleich die Frage...</div>
+        <div class="answers-grid" id="answers-container">
+            <!-- Antworten werden hier dynamisch generiert -->
+        </div>
+        
+        <!-- NEU: Aufgeben Button -->
+        <button id="aufgeben-btn" class="action-btn quit-btn">🏳️ Quiz aufgeben</button>
+    </section>
+
+    <!-- Bildschirm 5: Ergebnis -->
+    <section id="screen-result" class="hidden">
+        <h1 style="font-size: 3rem; margin-top: 50px;">Quiz Beendet!</h1>
+        <h2 id="final-score" style="font-size: 2rem; color: white;">Du hast X von 15 richtig.</h2>
+        <p id="result-message" class="info-text"></p>
+        <button class="action-btn" onclick="neuesSpiel()">Neues Spiel starten</button>
+    </section>
+
+<!-- Footer bleibt immer sichtbar -->
+    <div class="footer-bar">
+        <!-- Ein klassischer Link, der aber wie unser Button aussieht -->
+        <a href="start.html" class="home-btn" style="text-decoration: none;">🏠 Zurück zur Startseite</a>
+    </div>
+
+</main>
+
+<script>
+// ============================================================
+// Daten & Konfiguration
+// ============================================================
+
+// Toggle-Status für die Spannungs-Pausen
+let spanungAktiv = true;
+
+document.getElementById("animation-toggle").onclick = (e) => {
+    spanungAktiv = !spanungAktiv;
+    if (spanungAktiv) {
+        e.target.textContent = "Spannung: AN ⏱️";
+        e.target.style.background = "transparent";
+        e.target.style.color = "var(--gold)";
+    } else {
+        e.target.textContent = "Spannung: AUS ⚡";
+        e.target.style.background = "var(--gold)";
+        e.target.style.color = "black";
+    }
+};
+
+// 10 Feste Kategorien (inkl. 1x Beliebig)
+const KATEGORIEN = [
+    { id: "", name: "Beliebig", img: "https://images.unsplash.com/photo-1518133910546-b6c2fb7d79e3?w=600&q=80" },
+    { id: "9", name: "Allgemeinwissen", img: "https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=600&q=80" },
+    { id: "11", name: "Film & Kino", img: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600&q=80" },
+    { id: "12", name: "Musik", img: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80" },
+    { id: "15", name: "Videospiele", img: "https://images.unsplash.com/photo-1493711662062-fa541adb3fc8?w=600&q=80" },
+    { id: "17", name: "Wissenschaft", img: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=600&q=80" },
+    { id: "18", name: "Informatik", img: "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=600&q=80" },
+    { id: "21", name: "Sport", img: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600&q=80" },
+    { id: "22", name: "Geografie", img: "https://images.unsplash.com/photo-1524661135-423995f22d0b?w=600&q=80" },
+    { id: "23", name: "Geschichte", img: "https://images.unsplash.com/photo-1461360228754-6e81c478b882?w=600&q=80" }
+];
+
+const SCHWIERIGKEITEN = [
+    { id: "", name: "Beliebig", img: "https://images.unsplash.com/photo-1614332287897-cdc485fa562d?w=600&q=80" },
+    { id: "easy", name: "Leicht", img: "https://images.unsplash.com/photo-1529333166437-7750a6dd5a70?w=600&q=80" },
+    { id: "medium", name: "Mittel", img: "https://images.unsplash.com/photo-1474557157379-8aa74a6ef541?w=600&q=80" },
+    { id: "hard", name: "Schwer", img: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&q=80" }
+];
+
+const ANZAHL_FRAGEN = 15;
+const FRAGE_TYP = "multiple"; 
+
+let gewaehlteKategorie = "";
+let gewaehlteSchwierigkeit = "";
+let fragenListe = [];
+let aktuellerIndex = 0;
+let punkte = 0;
+
+// ============================================================
+// Hilfsfunktionen
+// ============================================================
+const $ = id => document.getElementById(id);
+
+function zeigeBildschirm(id) {
+    ["screen-categories", "screen-difficulty", "screen-loading", "screen-quiz", "screen-result"].forEach(s => {
+        $(s).classList.add("hidden");
+    });
+    $(id).classList.remove("hidden");
+}
+
+function decodeHTML(text) {
+    const ta = document.createElement("textarea");
+    ta.innerHTML = text;
+    return ta.value;
+}
+
+function mischen(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
+const warte = ms => new Promise(r => setTimeout(r, ms));
+
+// ============================================================
+// UI Aufbau (Karten generieren)
+// ============================================================
+function renderKarten(containerId, datenArray, klickHandler) {
+    const container = $(containerId);
+    container.innerHTML = "";
+    
+    datenArray.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.style.backgroundImage = `url('${item.img}')`;
+        card.onclick = () => klickHandler(item.id);
+
+        const overlay = document.createElement("div");
+        overlay.className = "card-overlay";
+        
+        const title = document.createElement("div");
+        title.className = "card-title";
+        title.textContent = item.name;
+
+        overlay.appendChild(title);
+        card.appendChild(overlay);
+        container.appendChild(card);
+    });
+}
+
+// Start der App
+renderKarten("category-grid", KATEGORIEN, (id) => {
+    gewaehlteKategorie = id;
+    zeigeBildschirm("screen-difficulty");
+});
+
+renderKarten("difficulty-grid", SCHWIERIGKEITEN, (id) => {
+    gewaehlteSchwierigkeit = id;
+    starteQuizAbruf();
+});
+
+function zurueckZuKategorien() {
+    zeigeBildschirm("screen-categories");
+}
+
+function neuesSpiel() {
+    zeigeBildschirm("screen-categories");
+}
+
+// ============================================================
+// API & Spiellogik
+// ============================================================
+async function starteQuizAbruf() {
+    zeigeBildschirm("screen-loading");
+    
+    let token = localStorage.getItem("triviaToken");
+    if (!token) {
+        const res = await fetch("https://opentdb.com/api_token.php?command=request");
+        const data = await res.json();
+        token = data.token;
+        localStorage.setItem("triviaToken", token);
+    }
+
+    const params = new URLSearchParams({
+        amount: ANZAHL_FRAGEN,
+        type: FRAGE_TYP,
+        token: token
+    });
+    
+    if (gewaehlteKategorie) params.set("category", gewaehlteKategorie);
+    if (gewaehlteSchwierigkeit) params.set("difficulty", gewaehlteSchwierigkeit);
+
+    try {
+        const res = await fetch("https://opentdb.com/api.php?" + params);
+        const data = await res.json();
+
+        if (data.response_code === 1) {
+            alert("Nicht genug Fragen in dieser Kombination! Wähle etwas anderes.");
+            zurueckZuKategorien();
+            return;
+        }
+        if (data.response_code === 3 || data.response_code === 4) {
+            await fetch("https://opentdb.com/api_token.php?command=reset&token=" + token);
+            starteQuizAbruf(); 
+            return;
+        }
+        if (data.response_code === 5) {
+            await warte(5000);
+            starteQuizAbruf();
+            return;
+        }
+
+        fragenListe = data.results.map(f => {
+            const alleAntworten = mischen([f.correct_answer, ...f.incorrect_answers]);
+            return {
+                frage: decodeHTML(f.question),
+                antworten: alleAntworten.map(decodeHTML),
+                richtig: decodeHTML(f.correct_answer)
+            };
+        });
+
+        aktuellerIndex = 0;
+        punkte = 0;
+        zeigeBildschirm("screen-quiz");
+        zeigeFrage();
+
+    } catch (e) {
+        alert("Fehler beim Laden der Fragen. Bitte überprüfe deine Internetverbindung.");
+        zurueckZuKategorien();
+    }
+}
+
+function zeigeFrage() {
+    const f = fragenListe[aktuellerIndex];
+    const buchstaben = ["A", "B", "C", "D"];
+
+    $("quiz-progress").textContent = `Frage ${aktuellerIndex + 1} von ${ANZAHL_FRAGEN}`;
+    $("quiz-score").textContent = `Punkte: ${punkte}`;
+    $("question-text").textContent = f.frage;
+    
+    const container = $("answers-container");
+    container.innerHTML = "";
+
+    f.antworten.forEach((antwortText, i) => {
+        const btn = document.createElement("button");
+        btn.className = "answer-btn";
+        
+        btn.innerHTML = `<span class="letter">${buchstaben[i]}:</span> <span class="text">${antwortText}</span>`;
+        
+        btn.onclick = async () => {
+            const alleBtns = container.querySelectorAll("button");
+            alleBtns.forEach(b => b.disabled = true);
+            $("aufgeben-btn").disabled = true; // Aufgeben-Button kurz sperren
+            
+            btn.classList.add("selected");
+            
+            if (spanungAktiv) {
+                await warte(2000);
+            }
+            
+            btn.classList.remove("selected");
+            
+            if (antwortText === f.richtig) {
+                btn.classList.add("correct");
+                punkte++;
+                $("quiz-score").textContent = `Punkte: ${punkte}`;
+            } else {
+                btn.classList.add("wrong");
+                alleBtns.forEach(b => {
+                    if (b.querySelector(".text").textContent === f.richtig) {
+                        b.classList.add("correct");
+                    }
+                });
+            }
+            
+            if (spanungAktiv) {
+                await warte(2000);
+            } else {
+                await warte(1200); 
+            }
+
+            aktuellerIndex++;
+            $("aufgeben-btn").disabled = false; // Aufgeben-Button wieder freigeben
+            
+            if (aktuellerIndex < ANZAHL_FRAGEN) {
+                zeigeFrage();
+            } else {
+                beendeQuiz(false);
+            }
+        };
+        
+        container.appendChild(btn);
+    });
+}
+
+// NEU: Logik für den Aufgeben-Knopf
+$("aufgeben-btn").onclick = () => {
+    beendeQuiz(true);
+};
+
+function beendeQuiz(vorzeitigAbgebrochen) {
+    $("final-score").textContent = `Du hast ${punkte} von ${ANZAHL_FRAGEN} Fragen richtig beantwortet.`;
+    
+    let msg = "";
+    if (vorzeitigAbgebrochen) {
+        msg = "Du hast das Quiz vorzeitig beendet. Schade! 🏳️";
+    } else if(punkte === 15) {
+        msg = "Unglaublich! Du bist ein wandelndes Lexikon! 🏆";
+    } else if(punkte >= 10) {
+        msg = "Sehr starke Leistung! Gut gemacht. 👏";
+    } else if(punkte >= 5) {
+        msg = "Solides Mittelfeld, da geht noch mehr! 👍";
+    } else {
+        msg = "Das war wohl nicht dein Spezialgebiet. Übung macht den Meister! 😅";
+    }
+    
+    $("result-message").textContent = msg;
+    zeigeBildschirm("screen-result");
+}
+
+</script>
+</body>
+</html>

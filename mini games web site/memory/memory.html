@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <!-- Zeichencodierung, damit Umlaute (ä, ö, ü) richtig angezeigt werden -->
+    <meta charset="UTF-8">
+    <!-- Wichtig für Handys, damit die Seite nicht winzig herausgezoomt wird -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>Mein Memory Spiel</title>
+
+    <style>
+        /* Hier kommt später dein ganzes Design (CSS) rein */
+        
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Hier baust du dein Menü und dein Spielbrett (HTML) hin -->
+    <div id="menue">
+        <button onclick="starteSpiel('bilder')">Bilder (8 Paare)</button>
+        <button onclick="starteSpiel('woerter')">Wörter (10 Paare)</button>
+        <button onclick="starteSpiel('emojis')">Emojis (12 Paare)</button>
+    </div>
+
+    <div class="hidden" id="spiel">
+
+    </div>
+    
+    
+    <script>
+        // Hier kommt deine ganze Logik (JavaScript) rein
+        // Unsere Datensätze (jedes Element muss doppelt vorkommen!)
+        
+        // 8 Paare = 16 Karten
+       const kartenBilder = [
+        "bilder/del.png",
+        "bilder/elefant.png",
+        "bilder/eule.png",
+        "bilder/fuchs.png",
+        "bilder/giraffe.png",
+        "bilder/löwe.png",
+        "bilder/tiger.png",
+        "bilder/del.png",
+        "bilder/elefant.png",
+        "bilder/eule.png",
+        "bilder/fuchs.png",
+        "bilder/giraffe.png",
+        "bilder/löwe.png",
+        "bilder/tiger.png"
+        ];
+        
+        // 10 Paare = 20 Karten
+        const kartenWoerter = ["Haus", "Haus", "Baum", "Baum", "Auto", "Auto", "Maus", "Maus", "Tisch", "Tisch", "Stuhl", "Stuhl", "Buch", "Buch", "Hund", "Hund", "Katze", "Katze", "Vogel", "Vogel"];
+        
+        // 12 Paare = 24 Karten
+        const kartenEmojis = ["🍎", "🍎", "🚀", "🚀", "🎸", "🎸", "👾", "👾", "🍕", "🍕", "⚽", "⚽", "🚗", "🚗", "⌚", "⌚", "💡", "💡", "☂️", "☂️", "💎", "💎", "🎲", "🎲"];
+        
+        function starteSpiel(kategorie) {
+            document.getElementById("menue").classList.add("hidden");
+            document.getElementById("spiel").classList.remove("hidden");
+            
+            let gewaehlteKarten = [];
+            
+            if (kategorie === 'bilder') {
+                gewaehlteKarten = kartenBilder;
+            } else if (kategorie === 'woerter') {
+                gewaehlteKarten = kartenWoerter;
+            } else if (kategorie === 'emojis') {
+                gewaehlteKarten = kartenEmojis;
+            }
+
+            const brett = document.getElementById("spiel");
+            
+            
+            gewaehlteKarten.forEach(motiv => {
+                
+                
+                let neuerButton = document.createElement("button");
+                
+                
+                if (kategorie === 'bilder') {
+                    // Wir bauen ein echtes <img>-Tag in den Button ein
+                    neuerButton.innerHTML = `<img src="${motiv}" alt="Memory Tier" style="width: 50px; height: 50px;">`;
+                } else {
+                    // Für Wörter und Emojis bleibt es ganz normaler Text
+                    neuerButton.textContent = motiv; 
+                                }
+                
+                
+                brett.appendChild(neuerButton);
+            });
+        }    
+    </script>
+</body>
+</html>
